@@ -45,3 +45,6 @@ data/backups/full/
 .kiro
 server/docs
 demo-post
+.claude
+.cursor
+.kiro
