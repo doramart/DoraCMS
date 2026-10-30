@@ -13,11 +13,13 @@ const { siteFunc, validatorUtil } = require('../../utils');
 const validator = require('validator');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const moment = require('moment');
 const awaitStreamReady = require('await-stream-ready').write;
 const sendToWormhole = require('stream-wormhole');
 const mammoth = require('mammoth');
 const RepositoryExceptions = require('../../repository/base/RepositoryExceptions');
+const { createWordImageFile } = require('../../utils/wordImageFile');
 
 const ContentController = {
   /**
@@ -529,18 +531,14 @@ const ContentController = {
       fs.mkdirSync(savePath);
     }
 
-    // 生成文件名
-    let basename = path.basename(stream.filename);
-    basename = basename.substring(0, basename.lastIndexOf('.') - 1);
-
-    const filename =
-      basename + '_' + Date.now() + '_' + Number.parseInt(Math.random() * 10000) + path.extname(stream.filename);
+    const extension = path.extname(stream.filename).toLowerCase();
+    const filename = `${crypto.randomBytes(16).toString('hex')}${['.doc', '.docx'].includes(extension) ? extension : '.docx'}`;
 
     // 生成写入路径
     const target = path.join(savePath, filename);
 
     // 写入流
-    const writeStream = fs.createWriteStream(target);
+    const writeStream = fs.createWriteStream(target, { flags: 'wx' });
 
     try {
       // 写入文件
@@ -558,16 +556,12 @@ const ContentController = {
 
       const options = {
         convertImage: mammoth.images.imgElement(function (image) {
-          let fileType = image.contentType.toLowerCase();
-          fileType = fileType.substring(fileType.indexOf('/') + 1);
-
-          const imageName = Date.now() + '' + Number.parseInt(Math.random() * 10000) + '.' + fileType;
-          const imageFullName = path.join(savePath, imageName);
+          const { filename: imageName, fullPath: imageFullName } = createWordImageFile(savePath, image.contentType);
 
           return image.read('base64').then(async function (imageBuffer) {
-            const dataBuffer = new Buffer(imageBuffer, 'base64');
-            fs.writeFileSync(imageFullName, dataBuffer, 'binary');
-            const resultPath = `${this.app.config.static.prefix}/upload/images/${dayStr}/${imageName}`;
+            const dataBuffer = Buffer.from(imageBuffer, 'base64');
+            fs.writeFileSync(imageFullName, dataBuffer, { flag: 'wx' });
+            const resultPath = `${ctx.app.config.static.prefix}/upload/images/${dayStr}/${imageName}`;
             const uploadResult = await ctx.helper.reqJsonData(
               'upload/filePath',
               {
