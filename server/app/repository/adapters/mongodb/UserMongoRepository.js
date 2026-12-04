@@ -219,6 +219,17 @@ class UserMongoRepository extends BaseMongoRepository {
     }
   }
 
+  async consumePasswordReset(user, password) {
+    const { id, email, retrieve_time } = user;
+    const data = this._preprocessDataForUpdate({ password, retrieve_time: null });
+    const result = await this.model.findOneAndUpdate(
+      { _id: id, email, password: user.password, retrieve_time },
+      { $set: data },
+      { new: true, projection: '-password' }
+    );
+    return result ? this._postprocessData(result) : null;
+  }
+
   // ===== 🔥 User 特有的业务方法 =====
 
   /**

@@ -7,6 +7,7 @@
 'use strict';
 const crypto = require('crypto');
 const _ = require('lodash');
+const { createIpMatcher, resolveClientIp } = require('../utils/ip-range');
 module.exports = (options = {}) => {
   return async function authApiToken(ctx, next) {
     if (options.allowUserSession && ctx.session.logined && ctx.session.user?.id) {
@@ -69,15 +70,9 @@ module.exports = (options = {}) => {
 
       // 验证 IP 白名单
       if (apiKey.ipWhitelist && apiKey.ipWhitelist.length > 0) {
-        const clientIp = ctx.ip;
-        const isIpAllowed = apiKey.ipWhitelist.some(allowedIp => {
-          // 支持 CIDR 格式或精确匹配
-          if (allowedIp.includes('/')) {
-            // TODO: 需要实现 CIDR 匹配逻辑
-            return clientIp === allowedIp.split('/')[0];
-          }
-          return clientIp === allowedIp;
-        });
+        const isTrustedProxy = createIpMatcher(ctx.app.config.apiKeyTrustedProxies || []);
+        const clientIp = resolveClientIp(ctx.req.socket.remoteAddress, ctx.get('X-Forwarded-For'), isTrustedProxy);
+        const isIpAllowed = clientIp && createIpMatcher(apiKey.ipWhitelist)(clientIp);
 
         if (!isIpAllowed) {
           ctx.helper.renderFail(ctx, {

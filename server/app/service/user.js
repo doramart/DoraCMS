@@ -96,7 +96,19 @@ class UserService extends Service {
    */
   async update(id, data) {
     const user = await this.repository.update(id, data);
+    await this._notifyUserUpdated(user);
+    return user;
+  }
 
+  async consumePasswordReset(user, password) {
+    const updatedUser = await this.repository.consumePasswordReset(user, password);
+    if (!updatedUser) return false;
+
+    await this._notifyUserUpdated(updatedUser);
+    return true;
+  }
+
+  async _notifyUserUpdated(user) {
     // 🔥 触发 Webhook 事件：user.updated
     try {
       await this.ctx.service.webhook.triggerEvent('user.updated', {
@@ -110,8 +122,6 @@ class UserService extends Service {
       // Webhook 触发失败不应影响业务逻辑
       this.ctx.logger.error('[User] Failed to trigger webhook for user.updated:', error);
     }
-
-    return user;
   }
 
   /**

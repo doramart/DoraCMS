@@ -212,6 +212,7 @@ module.exports = {
     JWT_SECRET: getEnv('JWT_SECRET'),
     JWT_EXPIRES_IN: getEnv('JWT_EXPIRES_IN', '30day'),
     ADMIN_INIT_TOKEN: getEnv('ADMIN_INIT_TOKEN', ''),
+    API_KEY_TRUSTED_PROXIES: getArrayEnv('API_KEY_TRUSTED_PROXIES'),
   },
 
   // 文件存储配置

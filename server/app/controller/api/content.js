@@ -20,6 +20,7 @@ const sendToWormhole = require('stream-wormhole');
 const mammoth = require('mammoth');
 const RepositoryExceptions = require('../../repository/base/RepositoryExceptions');
 const { createWordImageFile } = require('../../utils/wordImageFile');
+const { isPublicContent } = require('../../utils/content-visibility');
 
 const ContentController = {
   /**
@@ -291,7 +292,7 @@ const ContentController = {
     const targetContent = await ctx.service.content.findOne(
       { id: { $eq: targetId } },
       {
-        fields: getContentListFields().split(' ').filter(Boolean),
+        fields: [...getContentListFields().split(' ').filter(Boolean), 'draft'],
       }
     );
 
@@ -303,9 +304,10 @@ const ContentController = {
     const isOwnArticle = !_.isEmpty(userInfo) && targetContent.uAuthor?.id === userInfo.id;
 
     // 如果不是自己的文章，只能查看已发布的文章
-    if (!isOwnArticle && targetContent.state !== '2') {
+    if (!isOwnArticle && !isPublicContent(targetContent)) {
       throw RepositoryExceptions.content.notFound(targetId);
     }
+    delete targetContent.draft;
 
     // 增加点击量
     await ctx.service.content.inc(targetId, {

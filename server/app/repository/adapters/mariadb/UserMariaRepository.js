@@ -379,6 +379,16 @@ class UserMariaRepository extends BaseMariaRepository {
     }
   }
 
+  async consumePasswordReset(user, password) {
+    await this._ensureConnection();
+    const { id, email, retrieve_time } = user;
+    const [updated] = await this.model.update(
+      { password, retrieve_time: null },
+      { where: { id, email, password: user.password, retrieve_time } }
+    );
+    return updated === 1 ? await this.findById(id) : null;
+  }
+
   // ===== 🔥 User 特有的业务方法 =====
 
   /**

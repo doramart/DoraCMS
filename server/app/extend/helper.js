@@ -516,11 +516,24 @@ module.exports = {
     return CryptoUtil.decrypt(data, key) || '';
   },
 
-  getKeyArrByTokenId(tokenId) {
-    tokenId = decodeURIComponent(tokenId);
-    const newLink = this.decrypt(tokenId, this.app.config.encrypt_key);
-    const keyArr = newLink.split('$');
-    return keyArr;
+  getPasswordResetToken(tokenId) {
+    if (typeof tokenId !== 'string' || !tokenId) return null;
+
+    try {
+      const token = JSON.parse(this.decrypt(decodeURIComponent(tokenId), this.app.config.encrypt_key));
+      if (
+        typeof token?.email === 'string' &&
+        typeof token.password === 'string' &&
+        typeof token.secret === 'string' &&
+        Number.isSafeInteger(token.issuedAt) &&
+        token.issuedAt > 0
+      ) {
+        return token;
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
   },
 
   async getAdminPower(ctx) {
