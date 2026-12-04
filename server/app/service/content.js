@@ -874,13 +874,12 @@ class ContentService extends Service {
    * @return {Promise<Map>} 内容ID到评论数的映射
    */
   async _batchQueryCommentCounts(contentIds) {
-    const cacheKey = `comment_counts:${contentIds.join(',')}`;
+    // Keep cached entries JSON-safe and bypass legacy values serialized from Map.
+    const cacheKey = `comment_counts:v2:${contentIds.join(',')}`;
 
-    return await this.ctx.app.cache.getOrSet(
+    const entries = await this.ctx.app.cache.getOrSet(
       cacheKey,
       async () => {
-        const countMap = new Map();
-
         // 使用兼容的批量查询方式 - 优化版
         // 虽然是循环查询，但由于有缓存，实际影响较小
         const promises = contentIds.map(async contentId => {
@@ -890,15 +889,11 @@ class ContentService extends Service {
           return [contentId, count];
         });
 
-        const results = await Promise.all(promises);
-        results.forEach(([contentId, count]) => {
-          countMap.set(contentId, count);
-        });
-
-        return countMap;
+        return await Promise.all(promises);
       },
       300
     ); // 5分钟缓存
+    return new Map(entries);
   }
 
   // 🔥 已移除旧的 _batchQueryLikeCounts, _batchQueryFavoriteCounts, _batchQueryDespiseCounts 方法
