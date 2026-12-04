@@ -86,7 +86,12 @@ class ContentMariaRepository extends BaseMariaRepository {
    * 返回可用的关联配置
    */
   _getDefaultPopulate() {
-    return ['adminAuthor', 'userAuthor', 'categories', 'tags'];
+    return [
+      { path: 'adminAuthor', select: ['id', 'userName', 'nickName', 'logo'] },
+      { path: 'userAuthor', select: ['id', 'userName', 'logo', 'group', 'comments', 'introduction'] },
+      'categories',
+      'tags',
+    ];
   }
   _getDefaultSearchKeys() {
     return ['title', 'stitle', 'discription', 'comments'];

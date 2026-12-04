@@ -238,16 +238,16 @@ class CacheMonitorController extends Controller {
         coldKeysCount: 'N/A',
       },
       topKeys: [
-        { key: 'template:content:recommend', estimatedHits: 'High', category: 'content' },
+        { key: 'template:content:v2:recommend', estimatedHits: 'High', category: 'content' },
         { key: 'template:category:tree', estimatedHits: 'High', category: 'taxonomy' },
-        { key: 'template:content:hot', estimatedHits: 'Medium', category: 'content' },
+        { key: 'template:content:v2:hot', estimatedHits: 'Medium', category: 'content' },
         { key: 'template:tags:hot', estimatedHits: 'Medium', category: 'taxonomy' },
       ],
       recommendations: [
         {
           type: 'optimization',
           message: '建议为高频访问的内容标签实现内存缓存',
-          keys: ['template:content:recommend', 'template:category:tree'],
+          keys: ['template:content:v2:recommend', 'template:category:tree'],
         },
       ],
     };

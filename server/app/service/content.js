@@ -14,6 +14,8 @@ const _ = require('lodash');
 const siteFunc = require('../utils/siteFunc');
 const xss = require('xss');
 const { normalizeTypeId } = require('../utils/content-query');
+const publicProfileFields = ['id', 'userName', 'logo', 'group', 'comments', 'introduction'];
+
 class ContentService extends Service {
   constructor(ctx) {
     super(ctx);
@@ -711,18 +713,20 @@ class ContentService extends Service {
         }
       } else if (normalizedUserId) {
         // 查看他人文章（已登录查看他人）
-        targetUser = await this.ctx.service.user.findOne({
-          id: { $eq: normalizedUserId },
-        });
+        targetUser = await this.ctx.service.user.findOne(
+          { id: { $eq: normalizedUserId } },
+          { fields: publicProfileFields }
+        );
         if (!_.isEmpty(targetUser)) {
           filters.uAuthor = { $eq: targetUser.id };
         }
       }
     } else if (normalizedUserId) {
       // 未登录但带用户参数的场景
-      targetUser = await this.ctx.service.user.findOne({
-        id: { $eq: normalizedUserId },
-      });
+      targetUser = await this.ctx.service.user.findOne(
+        { id: { $eq: normalizedUserId } },
+        { fields: publicProfileFields }
+      );
       if (!_.isEmpty(targetUser)) {
         filters.uAuthor = { $eq: targetUser.id };
       }

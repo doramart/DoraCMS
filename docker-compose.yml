@@ -60,6 +60,7 @@ services:
       ENCRYPT_KEY: ${ENCRYPT_KEY:?ENCRYPT_KEY must be set to a strong random value}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set to a different strong random value}
       ADMIN_INIT_TOKEN: ${ADMIN_INIT_TOKEN:-}
+      API_KEY_TRUSTED_PROXIES: ${API_KEY_TRUSTED_PROXIES:-172.20.255.254}
       APPROVED_PLUGIN_PACKAGES: ${APPROVED_PLUGIN_PACKAGES:-}
       SALT_AES_KEY: doracms_
       SALT_MD5_KEY: dora
@@ -155,6 +156,7 @@ services:
       ENCRYPT_KEY: ${ENCRYPT_KEY:?ENCRYPT_KEY must be set to a strong random value}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set to a different strong random value}
       ADMIN_INIT_TOKEN: ${ADMIN_INIT_TOKEN:-}
+      API_KEY_TRUSTED_PROXIES: ${API_KEY_TRUSTED_PROXIES:-172.20.255.254}
       APPROVED_PLUGIN_PACKAGES: ${APPROVED_PLUGIN_PACKAGES:-}
       SALT_AES_KEY: doracms_
       SALT_MD5_KEY: dora
@@ -345,7 +347,8 @@ services:
     depends_on:
       - eggcms-app
     networks:
-      - eggcms-network
+      eggcms-network:
+        ipv4_address: 172.20.255.254
     profiles:
       - nginx
       - full

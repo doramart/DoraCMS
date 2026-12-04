@@ -9,6 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const qr = require('qr-image');
 const moment = require('moment');
+const { isPublicContent } = require('../../utils/content-visibility');
 
 class HomeController extends Controller {
   // 🗑️ 已移除 getSiteInfo 方法 - 现在直接使用 templateResolver 中的 site 变量
@@ -309,7 +310,7 @@ class HomeController extends Controller {
     try {
       // 获取内容详情
       const content = await ctx.service.content.findById(contentId);
-      if (!content) {
+      if (!isPublicContent(content)) {
         ctx.redirect('/');
         return;
       }

@@ -21,7 +21,7 @@ class TemplateService extends Service {
       content: {
         recommend: {
           ttl: 600,
-          key: 'template:content:recommend',
+          key: 'template:content:v2:recommend',
           preload: true,
           priority: 'high',
           warmupInterval: 300, // 5分钟预热一次
@@ -31,7 +31,7 @@ class TemplateService extends Service {
         },
         hot: {
           ttl: 300,
-          key: 'template:content:hot',
+          key: 'template:content:v2:hot',
           preload: true,
           priority: 'high',
           warmupInterval: 150, // 2.5分钟预热一次
@@ -41,7 +41,7 @@ class TemplateService extends Service {
         },
         news: {
           ttl: 180,
-          key: 'template:content:news',
+          key: 'template:content:v2:news',
           preload: true,
           priority: 'high',
           warmupInterval: 90, // 1.5分钟预热一次
@@ -51,19 +51,19 @@ class TemplateService extends Service {
         },
         random: {
           ttl: 60,
-          key: 'template:content:random',
+          key: 'template:content:v2:random',
           preload: false, // 随机内容不需要预热
           priority: 'low',
         },
         nearpost: {
           ttl: 1800,
-          key: 'template:content:nearpost',
+          key: 'template:content:v2:nearpost',
           preload: false, // 个性化内容不预热
           priority: 'medium',
         },
         nearby: {
           ttl: 1800,
-          key: 'template:content:nearby',
+          key: 'template:content:v2:nearby',
           preload: false,
           priority: 'medium',
         },

@@ -12,6 +12,7 @@ const SYSTEM_CONSTANTS = require('../../../constants/SystemConstants');
 const { v4: uuidv4 } = require('uuid');
 const crypto = require('crypto');
 const _ = require('lodash');
+const { parseIpRange } = require('../../../utils/ip-range');
 
 class ApiKeyMongoRepository extends BaseMongoRepository {
   constructor(ctx) {
@@ -432,19 +433,9 @@ class ApiKeyMongoRepository extends BaseMongoRepository {
       throw this.exceptions.apiKey.invalidIpWhitelist('IP白名单必须是数组');
     }
 
-    const ipRegex = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/;
     for (const ip of ipWhitelist) {
-      if (typeof ip !== 'string' || !ipRegex.test(ip)) {
+      if (!parseIpRange(ip)) {
         throw this.exceptions.apiKey.invalidIpWhitelist(`无效的IP地址格式: ${ip}`);
-      }
-
-      // 验证IP地址的每个部分是否在0-255范围内
-      const parts = ip.split('/')[0].split('.');
-      for (const part of parts) {
-        const num = parseInt(part, 10);
-        if (num < 0 || num > 255) {
-          throw this.exceptions.apiKey.invalidIpWhitelist(`无效的IP地址: ${ip}`);
-        }
       }
     }
   }

@@ -9,6 +9,16 @@ const RegUserController = require('../app/controller/api/regUser');
 const PluginController = require('../app/controller/manage/plugin');
 const appExtension = require('../app/extend/application');
 const outbound = require('../app/utils/outboundRequest');
+const ContentController = require('../app/controller/api/content');
+const HomeController = require('../app/controller/page/home');
+const helper = require('../app/extend/helper');
+const ContentMariaRepository = require('../app/repository/adapters/mariadb/ContentMariaRepository');
+const UserMariaRepository = require('../app/repository/adapters/mariadb/UserMariaRepository');
+const UserMongoRepository = require('../app/repository/adapters/mongodb/UserMongoRepository');
+const Transformer = require('../app/repository/utils/EnhancedDataTransformer');
+const { StandardParamsValidator } = require('../app/repository/interfaces/IStandardParams');
+const MailTemplateService = require('../app/service/mailTemplate');
+const { createIpMatcher, parseIpRange, resolveClientIp } = require('../app/utils/ip-range');
 
 describe('Second-batch security fixes', () => {
   it('rejects MongoDB operators in the login country code', async () => {
@@ -169,5 +179,198 @@ describe('Second-batch security fixes', () => {
       if (previous === undefined) delete process.env.APPROVED_PLUGIN_PACKAGES;
       else process.env.APPROVED_PLUGIN_PACKAGES = previous;
     }
+  });
+});
+
+describe('Public access security', () => {
+  it('checks publication and recycle status before rendering HTML or counting a visit', async () => {
+    let rendered = 0;
+    let visits = 0;
+    let redirects = 0;
+    const ctx = {
+      params: { id: '42' },
+      query: {},
+      validateId: () => true,
+      redirect: () => redirects++,
+      service: {
+        content: { inc: async () => visits++ },
+        templateResolver: { render: async () => ++rendered },
+      },
+    };
+    const controller = {
+      ctx,
+      _getContentDetailPageData: async () => ({}),
+    };
+    for (const [state, draft] of [
+      ['0', '0'],
+      ['1', '0'],
+      ['3', '0'],
+      ['2', '1'],
+      ['2', '0'],
+    ]) {
+      ctx.service.content.findById = async () => ({ state, draft });
+      await HomeController.prototype.getDataForContentDetails.call(controller);
+    }
+    assert.strictEqual(rendered, 1);
+    assert.strictEqual(visits, 1);
+    assert.strictEqual(redirects, 4);
+  });
+
+  it('allows owners to read their drafts and returns published articles to anonymous readers', async () => {
+    const originalFields = global.getContentListFields;
+    global.getContentListFields = () => 'id state';
+    let response;
+    let record;
+    const ctx = {
+      params: { id: '42' },
+      validateId: () => true,
+      session: {},
+      service: {
+        content: {
+          async findOne(_query, options) {
+            assert(options.fields.includes('draft'));
+            return { ...record };
+          },
+          inc: async () => {},
+          renderContentListOptimized: async (_userId, contents) => contents,
+        },
+      },
+      helper: { renderSuccess: (_ctx, { data }) => (response = data) },
+    };
+    try {
+      record = { id: 42, state: '2', draft: '1', uAuthor: { id: 7 } };
+      await assert.rejects(ContentController.getOneContent(ctx));
+      record.state = '0';
+      ctx.session.user = { id: 7 };
+      await ContentController.getOneContent(ctx);
+      assert.strictEqual(response.id, 42);
+      assert.strictEqual(response.draft, undefined);
+      ctx.session.user = undefined;
+      record = { id: 42, state: '2', draft: '0' };
+      await ContentController.getOneContent(ctx);
+      assert.strictEqual(response.state, '2');
+    } finally {
+      global.getContentListFields = originalFields;
+    }
+  });
+
+  it('projects public author fields into both MariaDB joins', () => {
+    const transformer = new Transformer({});
+    const model = {};
+    for (const path of ['adminAuthor', 'userAuthor', 'categories', 'tags']) {
+      transformer.relationMappings.set(`Content.${path}`, { model });
+    }
+    const validator = new StandardParamsValidator();
+    const { populate } = validator.validate({ populate: ContentMariaRepository.prototype._getDefaultPopulate() });
+    const [admin, user] = transformer._transformPopulateForMariaDB(populate, 'Content');
+    assert.deepStrictEqual(admin.attributes, ['id', 'userName', 'nickName', 'logo']);
+    assert.deepStrictEqual(user.attributes, ['id', 'userName', 'logo', 'group', 'comments', 'introduction']);
+  });
+
+  it('uses the same issuance and expiration checks for the reset page and API', async () => {
+    const issuedAt = Date.now() - 1000;
+    const email = 'user@example.test';
+    const password = 'stored-password-test-value';
+    const app = { config: { encrypt_key: 'test-only-encryption-value', session_secret: 'test-only-session-value' } };
+    let successes = 0;
+    let failures = 0;
+    const contextHelper = {
+      ...helper,
+      app,
+      renderSuccess: () => successes++,
+      renderFail: () => failures++,
+    };
+    const sendEmailInfo = { email, password, issuedAt };
+    const mailService = {
+      app,
+      ctx: { helper: contextHelper },
+      _renderTemplate: () => '',
+    };
+    await MailTemplateService.prototype._buildEmailContent.call(mailService, 'password_reset', null, sendEmailInfo);
+
+    let retrieveTime = issuedAt;
+    let rendered = 0;
+    let updates = 0;
+    const tokenId = sendEmailInfo.token;
+    const ctx = {
+      app,
+      query: { key: tokenId },
+      request: { body: { tokenId, password: 'new-password', confirmPassword: 'new-password' } },
+      helper: contextHelper,
+      __: key => key,
+      render: async () => rendered++,
+      service: {
+        user: {
+          findOne: async () => ({ id: 1, email, password, retrieve_time: retrieveTime }),
+          consumePasswordReset: async () => {
+            updates++;
+            retrieveTime = null;
+            return true;
+          },
+        },
+      },
+    };
+
+    await RegUserController.reSetPass(ctx);
+    await RegUserController.updateNewPsd(ctx);
+    await RegUserController.updateNewPsd(ctx);
+    retrieveTime = issuedAt + 1;
+    await RegUserController.updateNewPsd(ctx);
+    assert.deepStrictEqual(
+      { rendered, successes, failures, updates },
+      { rendered: 1, successes: 1, failures: 2, updates: 1 }
+    );
+
+    const expired = { email, password, secret: app.config.session_secret, issuedAt: Date.now() - 86400001 };
+    retrieveTime = expired.issuedAt;
+    const expiredToken = contextHelper.encrypt(JSON.stringify(expired), app.config.encrypt_key);
+    ctx.query.key = expiredToken;
+    ctx.request.body.tokenId = expiredToken;
+    await RegUserController.reSetPass(ctx);
+    await RegUserController.updateNewPsd(ctx);
+    assert.deepStrictEqual(
+      { rendered, successes, failures, updates },
+      { rendered: 1, successes: 1, failures: 4, updates: 1 }
+    );
+  });
+
+  it('requires the stored password and issue time to match in both database updates', async () => {
+    const user = { id: 42, email: 'user@example.test', password: 'stored-value', retrieve_time: Date.now() };
+    const { id, ...credentials } = user;
+    const maria = {
+      _ensureConnection: async () => {},
+      findById: () => assert.fail('No record was updated'),
+      model: {
+        async update(data, { where }) {
+          assert.deepStrictEqual(where, user);
+          assert.strictEqual(data.retrieve_time, null);
+          return [0];
+        },
+      },
+    };
+    const mongo = {
+      _preprocessDataForUpdate: data => data,
+      model: {
+        async findOneAndUpdate(query, { $set }) {
+          assert.deepStrictEqual(query, { _id: id, ...credentials });
+          assert.strictEqual($set.retrieve_time, null);
+          return null;
+        },
+      },
+    };
+    assert.strictEqual(await UserMariaRepository.prototype.consumePasswordReset.call(maria, user, 'new'), null);
+    assert.strictEqual(await UserMongoRepository.prototype.consumePasswordReset.call(mongo, user, 'new'), null);
+  });
+
+  it('checks IPv4 and IPv6 ranges and resolves client addresses from trusted proxy hops', () => {
+    const trusted = createIpMatcher(['10.0.0.5', '10.0.0.6']);
+    const allowed = createIpMatcher(['192.0.2.0/24', '2001:db8::/32']);
+    assert(allowed('::ffff:192.0.2.25'));
+    assert(allowed('2001:db8::5'));
+    assert(!allowed('198.51.100.2'));
+    assert.strictEqual(parseIpRange('10.0.0.5/33'), null);
+    assert.strictEqual(resolveClientIp('198.51.100.2', '', trusted), '198.51.100.2');
+    assert.strictEqual(resolveClientIp('10.0.0.5', '192.0.2.25, 10.0.0.6', trusted), '192.0.2.25');
+    assert.strictEqual(resolveClientIp('10.0.0.5', '', trusted), null);
   });
 });

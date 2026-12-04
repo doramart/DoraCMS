@@ -10,6 +10,31 @@ const RepositoryExceptions = require('../../repository/base/RepositoryExceptions
 const SystemConstants = require('../../constants/SystemConstants');
 const verificationCode = require('../../utils/verificationCode');
 
+const passwordResetLifetime = 24 * 60 * 60 * 1000;
+
+async function getPasswordResetUser(ctx, tokenId) {
+  const token = ctx.helper.getPasswordResetToken(tokenId);
+  if (!token || !validator.isEmail(token.email) || token.secret !== ctx.app.config.session_secret) {
+    return null;
+  }
+
+  const user = await ctx.service.user.findOne(
+    { email: { $eq: token.email } },
+    { fields: ['id', 'email', 'password', 'retrieve_time'] }
+  );
+  const age = Date.now() - token.issuedAt;
+  if (
+    !user?.id ||
+    user.password !== token.password ||
+    Number(user.retrieve_time) !== token.issuedAt ||
+    age < 0 ||
+    age > passwordResetLifetime
+  ) {
+    return null;
+  }
+  return user;
+}
+
 const RegUserController = {
   checkUserFormData(ctx, fields) {
     let errMsg = '';
@@ -1161,6 +1186,7 @@ const RegUserController = {
             email: targetEmail,
             userName: user.userName,
             password: user.password,
+            issuedAt: retrieveTime,
           });
         } catch (emailError) {
           // 邮件发送失败不影响密码重置流程
@@ -1177,52 +1203,16 @@ const RegUserController = {
   },
 
   async reSetPass(ctx) {
-    const params = ctx.query;
-    const tokenId = params.key;
-    const keyArr = ctx.helper.getKeyArrByTokenId(tokenId);
-
-    if (keyArr && validator.isEmail(keyArr[1])) {
-      try {
-        const user = await ctx.service.user.findOne(
-          { email: { $eq: keyArr[1] } },
-          {
-            fields: ['email', 'password', 'id', 'retrieve_time'],
-          }
-        );
-        // console.log('---user---', user)
-        // console.log('---keyArr---', keyArr)
-        if (!_.isEmpty(user) && user.id) {
-          ctx.params = {
-            title: '找回密码',
-            des: '找回密码',
-          };
-          // const siteInfo = await ctx.getSiteInfo();
-          // const staticThemePath = this.app.config.static.prefix + '/themes/' + defaultTemp.alias;
-          if (user.password === keyArr[0] && keyArr[2] === this.app.config.session_secret) {
-            //  校验链接是否过期
-            const now = new Date().getTime();
-            const oneDay = 1000 * 60 * 60 * 24;
-            if (!user.retrieve_time || now - user.retrieve_time > oneDay) {
-              throw RepositoryExceptions.user.notFound();
-            } else {
-              await ctx.render('user-center/index.html', { tokenId });
-            }
-          } else {
-            throw RepositoryExceptions.user.notFound();
-          }
-        } else {
-          ctx.helper.renderFail(ctx, {
-            message: ctx.__('email.noEmail'),
-          });
-        }
-      } catch (err) {
-        ctx.helper.renderFail(ctx, {
-          message: err,
-        });
+    const tokenId = ctx.query.key;
+    try {
+      if (!(await getPasswordResetUser(ctx, tokenId))) {
+        throw RepositoryExceptions.user.notFound();
       }
-    } else {
+      ctx.params = { title: '找回密码', des: '找回密码' };
+      await ctx.render('user-center/index.html', { tokenId });
+    } catch (error) {
       ctx.helper.renderFail(ctx, {
-        message: ctx.__('email.noEmail'),
+        message: error,
       });
     }
   },
@@ -1342,41 +1332,20 @@ const RegUserController = {
 
     if (errMsg) {
       throw new Error(errMsg);
-    } else {
-      const keyArr = ctx.helper.getKeyArrByTokenId(fields.tokenId);
-      if (keyArr && validator.isEmail(keyArr[1])) {
-        try {
-          const user = await ctx.service.user.findOne(
-            { email: { $eq: keyArr[1] } },
-            {
-              fields: ['userName', 'email', 'password', 'id'],
-            }
-          );
-          if (!_.isEmpty(user) && user.id) {
-            if (user.password === keyArr[0] && keyArr[2] === this.app.config.session_secret) {
-              await ctx.service.user.update(user.id, {
-                password: fields.password,
-                retrieve_time: null,
-              });
-              ctx.helper.renderSuccess(ctx, {
-                message: ctx.__('api.response.success', [ctx.__('user.auth.password.modify')]),
-              });
-            } else {
-              throw new Error(ctx.__('validation.errorParams'));
-            }
-          } else {
-            throw new Error(ctx.__('validation.errorParams'));
-          }
-        } catch (error) {
-          ctx.helper.renderFail(ctx, {
-            message: ctx.__('validation.errorParams'),
-          });
-        }
-      } else {
-        ctx.helper.renderFail(ctx, {
-          message: ctx.__('validation.errorParams'),
-        });
+    }
+
+    try {
+      const user = await getPasswordResetUser(ctx, fields.tokenId);
+      if (!user || !(await ctx.service.user.consumePasswordReset(user, fields.password))) {
+        throw new Error(ctx.__('validation.errorParams'));
       }
+      ctx.helper.renderSuccess(ctx, {
+        message: ctx.__('api.response.success', [ctx.__('user.auth.password.modify')]),
+      });
+    } catch (error) {
+      ctx.helper.renderFail(ctx, {
+        message: ctx.__('validation.errorParams'),
+      });
     }
   },
 

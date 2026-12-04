@@ -572,7 +572,12 @@ class MailTemplateService extends Service {
         emailSubject = emailTitle = `[${siteName}] ${(template && template.title) || '重置密码'}`;
 
         // 生成重置令牌
-        const resetData = `${sendEmailInfo.password}$${sendEmailInfo.email}$${this.app.config.session_secret}`;
+        const resetData = JSON.stringify({
+          password: sendEmailInfo.password,
+          email: sendEmailInfo.email,
+          secret: this.app.config.session_secret,
+          issuedAt: sendEmailInfo.issuedAt,
+        });
         const resetToken = this.ctx.helper.encrypt(resetData, this.app.config.encrypt_key);
         sendEmailInfo.token = encodeURIComponent(resetToken);
 
