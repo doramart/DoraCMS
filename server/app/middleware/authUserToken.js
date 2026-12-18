@@ -7,6 +7,7 @@
 'use strict';
 const { authToken } = require('../utils');
 const { AuthenticationError, RateLimitError } = require('../exceptions');
+const APIResponse = require('../utils/apiResponse');
 const _ = require('lodash');
 module.exports = (options, app) => {
   return async function authUserToken(ctx, next) {
@@ -96,13 +97,14 @@ module.exports = (options, app) => {
       }
       await next();
     } catch (error) {
-      // Let the API error handler preserve the password-login status and Retry-After header.
+      // Expected password-login failures keep their status and Retry-After header.
       if (
         ctx.method === 'POST' &&
         /^\/api\/v1\/auth\/login\/?$/.test(ctx.path) &&
         (error instanceof AuthenticationError || error instanceof RateLimitError)
       ) {
-        throw error;
+        APIResponse.fail(ctx, { status: error.statusCode, code: error.code, message: error.message });
+        return;
       }
 
       // 记录错误日志
