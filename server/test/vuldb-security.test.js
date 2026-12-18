@@ -10,6 +10,9 @@ const { Readable } = require('stream');
 const RegUserController = require('../app/controller/api/regUser');
 const templateConfig = require('../app/utils/templateConfig');
 const registerApiRoutes = require('../app/router/api/v1');
+const authUserToken = require('../app/middleware/authUserToken');
+const errorHandler = require('../app/middleware/errorHandler');
+const { AuthenticationError, RateLimitError } = require('../app/exceptions');
 
 describe('Remote template downloads', () => {
   let downloadDir;
@@ -206,6 +209,37 @@ describe('Password login protections', () => {
       assert.strictEqual((await failure(attempt().result)).statusCode, 401);
     } finally {
       Date.now = now;
+    }
+  });
+
+  it('preserves password-login authentication and rate-limit responses through the middleware', async () => {
+    app.logger = { error: () => {} };
+    app.emit = () => {};
+    const authenticate = authUserToken({}, app);
+    const handleError = errorHandler();
+    for (const error of [new AuthenticationError(), new RateLimitError(10, 900, 30)]) {
+      const headers = {};
+      const ctx = {
+        app,
+        method: 'POST',
+        path: '/api/v1/auth/login',
+        session: {},
+        cookies: { get: () => undefined },
+        get: () => '',
+        set: (name, value) => {
+          headers[name] = value;
+        },
+        helper: { renderFail: () => assert.fail('Authentication middleware masked the login error') },
+      };
+      await handleError(ctx, () =>
+        authenticate(ctx, async () => {
+          if (error.retryAfter) ctx.set('Retry-After', String(error.retryAfter));
+          throw error;
+        })
+      );
+      assert.strictEqual(ctx.status, error.statusCode);
+      assert.strictEqual(ctx.body.code, error.code);
+      assert.strictEqual(headers['Retry-After'], error.retryAfter ? String(error.retryAfter) : undefined);
     }
   });
 
