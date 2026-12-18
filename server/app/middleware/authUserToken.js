@@ -6,6 +6,7 @@
  */
 'use strict';
 const { authToken } = require('../utils');
+const { AuthenticationError, RateLimitError } = require('../exceptions');
 const _ = require('lodash');
 module.exports = (options, app) => {
   return async function authUserToken(ctx, next) {
@@ -95,6 +96,15 @@ module.exports = (options, app) => {
       }
       await next();
     } catch (error) {
+      // Let the API error handler preserve the password-login status and Retry-After header.
+      if (
+        ctx.method === 'POST' &&
+        /^\/api\/v1\/auth\/login\/?$/.test(ctx.path) &&
+        (error instanceof AuthenticationError || error instanceof RateLimitError)
+      ) {
+        throw error;
+      }
+
       // 记录错误日志
       console.error('authUserToken middleware error:', error);
       ctx.helper.renderFail(ctx, {
