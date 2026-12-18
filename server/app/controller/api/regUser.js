@@ -9,8 +9,17 @@ const { siteFunc, validatorUtil } = require('../../utils');
 const RepositoryExceptions = require('../../repository/base/RepositoryExceptions');
 const SystemConstants = require('../../constants/SystemConstants');
 const verificationCode = require('../../utils/verificationCode');
+const { assertLoginAllowed } = require('../../utils/loginRateLimit');
 
 const passwordResetLifetime = 24 * 60 * 60 * 1000;
+const dummyPasswords = new WeakMap();
+
+function dummyPassword(app, helper) {
+  if (!dummyPasswords.has(app)) {
+    dummyPasswords.set(app, helper.encrypt(crypto.randomBytes(32).toString('hex'), app.config.encrypt_key));
+  }
+  return dummyPasswords.get(app);
+}
 
 async function getPasswordResetUser(ctx, tokenId) {
   const token = ctx.helper.getPasswordResetToken(tokenId);
@@ -546,8 +555,11 @@ const RegUserController = {
       throw RepositoryExceptions.business.invalidParams(ctx.__('user.errors.invalidLoginType'));
     }
 
-    if (loginType === '1' || loginType === '2') {
-      if (!fields.phoneNum || !validatorUtil.checkPhoneNum(fields.phoneNum.toString())) {
+    const passwordLogin = loginType === '2' || loginType === '3';
+    const phoneLogin = loginType === '1' || loginType === '2';
+
+    if (phoneLogin) {
+      if (typeof fields.phoneNum !== 'string' || !validatorUtil.checkPhoneNum(fields.phoneNum)) {
         errMsg = ctx.__('validation.inputCorrect', [ctx.__('user.profile.basic.phoneNum')]);
       }
 
@@ -556,7 +568,7 @@ const RegUserController = {
       }
 
       if (loginType === '2') {
-        if (!validatorUtil.checkPwd(fields.password, 6, 12)) {
+        if (typeof fields.password !== 'string' || !validatorUtil.checkPwd(fields.password, 6, 12)) {
           errMsg = ctx.__('validation.rangelength', [ctx.__('user.auth.password.label'), 6, 12]);
         }
       } else if (loginType === '1') {
@@ -566,14 +578,14 @@ const RegUserController = {
         }
       }
     } else if (loginType === '3') {
-      if (!validatorUtil.checkEmail(fields.email)) {
+      if (typeof fields.email !== 'string' || !validatorUtil.checkEmail(fields.email)) {
         errMsg = ctx.__('validation.inputCorrect', [ctx.__('user.profile.basic.email')]);
       }
-      if (!validatorUtil.checkPwd(fields.password, 6, 12)) {
+      if (typeof fields.password !== 'string' || !validatorUtil.checkPwd(fields.password, 6, 12)) {
         errMsg = ctx.__('validation.rangelength', [ctx.__('user.auth.password.label'), 6, 12]);
       }
     } else if (loginType === '4') {
-      if (!validatorUtil.checkEmail(fields.email)) {
+      if (typeof fields.email !== 'string' || !validatorUtil.checkEmail(fields.email)) {
         errMsg = ctx.__('validation.inputCorrect', [ctx.__('user.profile.basic.email')]);
       }
       const codeKey = this.app.config.session_secret + '_sendMessage_login_' + fields.email;
@@ -586,71 +598,35 @@ const RegUserController = {
       throw RepositoryExceptions.create.validation(null, errMsg);
     }
 
-    let queryUserObj = fields.phoneNum
-      ? {
-          $or: [
-            {
-              phoneNum: fields.phoneNum,
-            },
-            {
-              phoneNum: '0' + fields.phoneNum,
-            },
-          ],
-          countryCode: fields.countryCode,
-        }
-      : {};
+    const phoneNum = phoneLogin ? fields.phoneNum.replace(/^0/, '') : '';
+    const userQuery = phoneLogin
+      ? { $or: [{ phoneNum }, { phoneNum: '0' + phoneNum }], countryCode: fields.countryCode }
+      : { email: fields.email };
 
-    if (loginType !== '3' && loginType !== '4' && fields.phoneNum && fields.phoneNum.indexOf('0') === 0) {
-      queryUserObj = {
-        $or: [
-          {
-            phoneNum: fields.phoneNum,
-          },
-          {
-            phoneNum: fields.phoneNum.substr(1),
-          },
-        ],
-        countryCode: fields.countryCode,
-      };
+    if (passwordLogin) {
+      // Collapse leading-zero aliases for the limit while preserving the legacy lookup.
+      const account = phoneLogin
+        ? `phone:${Number(fields.countryCode)}:${phoneNum.replace(/^0+/, '')}`
+        : `email:${fields.email.normalize('NFKC').toLowerCase()}`;
+      await assertLoginAllowed(this.app, ctx, account);
     }
 
-    const userObj = {};
-    if (loginType === '1') {
-      _.assign(userObj, queryUserObj);
-    } else if (loginType === '2') {
-      _.assign(userObj, queryUserObj);
-    } else if (loginType === '3') {
-      _.assign(userObj, {
-        email: fields.email,
-      });
-    } else if (loginType === '4') {
-      _.assign(userObj, {
-        email: fields.email,
-      });
-      queryUserObj = {
-        email: fields.email,
-      };
-    }
-
-    // 初级校验
-    const userCount = await ctx.service.user.count(queryUserObj);
-    if (userCount > 0 || loginType === '2' || loginType === '3') {
-      // 校验登录用户合法性
-      const user = await ctx.service.user.findOne(userObj, {
+    if (passwordLogin || (await ctx.service.user.count(userQuery)) > 0) {
+      const user = await ctx.service.user.findOne(userQuery, {
         fields: getAuthUserFields('login').split(' ').filter(Boolean),
         includePassword: true,
       });
 
-      if (_.isEmpty(user)) {
-        if (loginType === '2') {
-          throw RepositoryExceptions.user.loginFailed();
-        } else {
-          throw RepositoryExceptions.user.notFound();
-        }
-      } else {
-        if (fields.password !== ctx.helper.decrypt(user.password, this.app.config.encrypt_key)) {
-          throw RepositoryExceptions.user.invalidCredentials();
-        }
+      const hasUser = !_.isEmpty(user);
+      if (!hasUser && !passwordLogin) {
+        throw RepositoryExceptions.user.notFound();
+      }
+
+      // Do the same password check for an unknown account before returning a generic error.
+      const ciphertext = hasUser ? user.password : dummyPassword(this.app, ctx.helper);
+      const passwordMatches = fields.password === ctx.helper.decrypt(ciphertext, this.app.config.encrypt_key);
+      if (!hasUser || !passwordMatches || (passwordLogin && !user.enable)) {
+        throw RepositoryExceptions.user.invalidCredentials();
       }
       if (!user.enable) {
         throw RepositoryExceptions.user.disabled();
@@ -1016,62 +992,6 @@ const RegUserController = {
     }
   },
 
-  async checkPhoneNumExist(ctx) {
-    const phoneNum = ctx.query.phoneNum || '';
-    const countryCode = ctx.query.countryCode || '';
-    let errMsg = '';
-
-    if (!phoneNum || !validatorUtil.checkPhoneNum(phoneNum.toString())) {
-      errMsg = ctx.__('validation.inputCorrect', [ctx.__('user.profile.basic.phoneNum')]);
-    }
-
-    if (!validator.isNumeric(countryCode.toString())) {
-      errMsg = ctx.__('validation.inputCorrect', [ctx.__('user.center.countryCode')]);
-    }
-
-    if (errMsg) {
-      throw RepositoryExceptions.create.validation(errMsg);
-    }
-
-    let queryUserObj = {
-      $or: [
-        {
-          phoneNum,
-        },
-        {
-          phoneNum: '0' + phoneNum,
-        },
-      ],
-      countryCode,
-    };
-
-    if (phoneNum.indexOf('0') === 0) {
-      queryUserObj = {
-        $or: [
-          {
-            phoneNum,
-          },
-          {
-            phoneNum: phoneNum.substr(1),
-          },
-        ],
-        countryCode,
-      };
-    }
-
-    const targetUser = await ctx.service.user.findOne(queryUserObj);
-    let checkState = false;
-    if (!_.isEmpty(targetUser)) {
-      checkState = true;
-    }
-
-    ctx.helper.renderSuccess(ctx, {
-      data: {
-        checkState,
-      },
-    });
-  },
-
   async checkHadSetLoginPassword(ctx) {
     const userInfo = ctx.session.user;
     const targetUser = await ctx.service.user.findOne({
@@ -1163,43 +1083,30 @@ const RegUserController = {
   },
 
   async sentConfirmEmail(ctx) {
-    const fields = ctx.request.body || {};
-    const targetEmail = fields.email;
-    // 获取当前发送邮件的时间
-    const retrieveTime = new Date().getTime();
-    if (!validator.isEmail(targetEmail)) {
-      throw RepositoryExceptions.user.emailInvalid(targetEmail);
-    } else {
-      const user = await ctx.service.user.findOne(
-        { email: { $eq: targetEmail } },
-        {
-          fields: ['userName', 'email', 'password', 'id'],
-        }
-      );
-      if (!_.isEmpty(user) && user.id) {
-        await ctx.service.user.update(user.id, {
-          retrieve_time: retrieveTime,
-        });
-        // 发送通知邮件给用户
-        try {
-          await ctx.service.mailTemplate.sendEmail(SystemConstants.MAIL.BUSINESS_TYPES.PASSWORD_RESET, {
-            email: targetEmail,
-            userName: user.userName,
-            password: user.password,
-            issuedAt: retrieveTime,
-          });
-        } catch (emailError) {
-          // 邮件发送失败不影响密码重置流程
-          console.warn(ctx.__('user.warnings.resetPasswordEmailFailed', [emailError.message]));
-        }
-
-        ctx.helper.renderSuccess(ctx, {
-          message: ctx.__('email.resetPwdSuccess'),
-        });
-      } else {
-        throw RepositoryExceptions.user.notFound();
-      }
+    const { email } = ctx.request.body || {};
+    if (typeof email !== 'string' || !validator.isEmail(email)) {
+      throw RepositoryExceptions.user.emailInvalid(email);
     }
+
+    // Keep the public response independent of account lookup and email delivery.
+    ctx.runInBackground(async function sendPasswordResetEmail() {
+      const user = await ctx.service.user.findOne(
+        { email: { $eq: email } },
+        { fields: ['userName', 'email', 'password', 'id'] }
+      );
+      if (!user?.id) return;
+
+      const issuedAt = Date.now();
+      await ctx.service.user.update(user.id, { retrieve_time: issuedAt });
+      await ctx.service.mailTemplate.sendEmail(SystemConstants.MAIL.BUSINESS_TYPES.PASSWORD_RESET, {
+        email: user.email,
+        userName: user.userName,
+        password: user.password,
+        issuedAt,
+      });
+    });
+
+    ctx.helper.renderSuccess(ctx, { message: ctx.__('email.resetPwdSuccess') });
   },
 
   async reSetPass(ctx) {

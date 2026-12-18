@@ -488,7 +488,7 @@
     "noticeTitle": "Reply:",
     "successNotice": "Wait a minute. Thanks for your contact, we'll report it to Director.",
     "noticeInfo": "Your contacts info as follow:",
-    "resetPwdSuccess": "Email sent successfully, please check your inbox",
+    "resetPwdSuccess": "If this email is registered, you will receive a password reset email",
     "noEmail": "User not found by this email",
     "linkTimeout": "Link has expired",
     "errorMessage": "Information is incorrect, password cannot be reset"

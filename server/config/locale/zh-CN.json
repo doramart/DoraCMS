@@ -488,7 +488,7 @@
     "noticeTitle": "复信:",
     "successNotice": "谢谢您的联系。我会跟着负责人联系，请稍等.",
     "noticeInfo": "您的联系信息如下:",
-    "resetPwdSuccess": "密码重置邮件发送成功",
+    "resetPwdSuccess": "如果该邮箱已注册，你将收到密码重置邮件",
     "noEmail": "未找到对应的邮箱",
     "linkTimeout": "链接已过期",
     "errorMessage": "密码重置失败"
