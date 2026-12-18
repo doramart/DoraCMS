@@ -117,7 +117,6 @@ module.exports = app => {
   router.post('/api/v1/users/:userId/tags', authGuestToken, controller.api.regUser.addTags);
   router.get('/api/v1/users/me/following', authGuestToken, controller.api.regUser.getMyFollowInfos);
   router.post('/api/v1/users/me/confirm-email', controller.api.regUser.sentConfirmEmail);
-  router.get('/api/v1/users/check-phone', controller.api.regUser.checkPhoneNumExist);
   router.post('/api/v1/content/:id/dislike', authGuestToken, controller.api.regUser.despiseContent);
   // 获取用户内容列表
   router.get('/api/v1/users/:userId/contents', authGuestToken, controller.api.content.list);

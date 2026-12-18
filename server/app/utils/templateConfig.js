@@ -7,10 +7,15 @@ const _ = require('lodash');
 const fs = require('fs');
 const path = require('path');
 const shell = require('shelljs');
-const sendToWormhole = require('stream-wormhole');
-const awaitWriteStream = require('await-stream-ready').write;
+const { promisify } = require('util');
+const { pipeline } = require('stream');
+const axios = require('axios');
+const { randomBytes } = require('crypto');
 const unzip = require('node-unzip-2');
 const url = require('url');
+const { publicAxiosOptions } = require('./outboundRequest');
+
+const pipe = promisify(pipeline);
 
 const templateConfig = {
   // 扫描某路径下文件夹是否存在
@@ -42,28 +47,33 @@ const templateConfig = {
     });
   },
 
-  downloadTempFile(ctx, file_url, DOWNLOAD_DIR) {
-    return new Promise(async (resolve, reject) => {
-      if (!fs.existsSync(DOWNLOAD_DIR)) {
-        fs.mkdirSync(DOWNLOAD_DIR);
-      }
-      const file_name = url.parse(file_url).pathname.split('/').pop();
-      const res = await ctx.curl(file_url, {
-        streaming: true,
-      });
-      const stream = res.res;
-      const writeStream = fs.createWriteStream(DOWNLOAD_DIR + file_name);
-      try {
-        await awaitWriteStream(stream.pipe(writeStream));
-        setTimeout(() => {
-          resolve();
-        }, 5000);
-      } catch (err) {
-        // 必须将上传的文件流消费掉，要不然浏览器响应会卡死
-        await sendToWormhole(stream);
-        reject(err);
-      }
+  async downloadTempFile(fileUrl, downloadDir) {
+    const options = publicAxiosOptions(fileUrl);
+    const filename = (url.parse(fileUrl).pathname || '').split('/').pop();
+    if (!filename || filename === '.' || filename === '..' || fileUrl.includes('\\')) {
+      throw new Error('Invalid template download filename');
+    }
+
+    await fs.promises.mkdir(downloadDir, { recursive: true });
+    const response = await axios.get(fileUrl, {
+      ...options,
+      responseType: 'stream',
+      timeout: 30000,
+      validateStatus: () => true,
     });
+    const stream = response.data;
+    if (response.status !== 200) {
+      stream.destroy();
+      throw new Error(`Template download returned HTTP ${response.status}`);
+    }
+
+    const partialPath = path.join(downloadDir, `.download-${randomBytes(16).toString('hex')}`);
+    try {
+      await pipe(stream, fs.createWriteStream(partialPath, { flags: 'wx' }));
+      await fs.promises.rename(partialPath, path.join(downloadDir, filename));
+    } finally {
+      await fs.promises.rm(partialPath, { force: true });
+    }
   },
 
   extractfile(ctx, app, DOWNLOAD_DIR, target_path, tempObj, installType) {

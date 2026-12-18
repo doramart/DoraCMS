@@ -73,6 +73,8 @@ describe('Second-batch security fixes', () => {
         },
       },
       cookies: { set: () => {} },
+      req: { socket: { remoteAddress: '192.0.2.10' } },
+      get: () => '',
       __: key => key,
       protocol: 'http',
     };

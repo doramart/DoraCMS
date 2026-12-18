@@ -500,7 +500,7 @@ const TemplateController = {
           }
 
           // 文件下载
-          await siteFunc.downloadTempFile(ctx, file_url, DOWNLOAD_DIR);
+          await siteFunc.downloadTempFile(file_url, DOWNLOAD_DIR);
 
           // 文件解压和处理
           const tempAlias = await TemplateController._extractAndProcessTemplate(
@@ -909,7 +909,7 @@ const TemplateController = {
         }
 
         // 文件下载
-        await siteFunc.downloadTempFile(ctx, remoteTemplateInfo.filePath, DOWNLOAD_DIR);
+        await siteFunc.downloadTempFile(remoteTemplateInfo.filePath, DOWNLOAD_DIR);
 
         // 文件解压
         const tempAlias = await TemplateController._extractAndProcessTemplate(
