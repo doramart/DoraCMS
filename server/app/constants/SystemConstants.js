@@ -104,7 +104,7 @@ const SYSTEM_CONSTANTS = {
     },
 
     // 默认头像
-    DEFAULT_AVATAR: 'https://cdn.html-js.cn/cms/upload/images/default-avatar.png',
+    DEFAULT_AVATAR: 'https://cdn.doracms.net/cms/upload/images/default-avatar.png',
 
     // 账户状态
     ACCOUNT_STATUS: {

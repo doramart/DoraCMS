@@ -176,7 +176,7 @@ LOG_LEVEL=INFO
 # =================================
 # 第三方服务配置
 # =================================
-CDN_ORIGIN=https://cdn.html-js.cn
+CDN_ORIGIN=https://cdn.doracms.net
 API_DOMAIN=http://localhost:8080
 `;
 

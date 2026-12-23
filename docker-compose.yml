@@ -78,8 +78,8 @@ services:
       STATIC_PATH: ${STATIC_PATH:-}
 
       # 外部服务配置
-      CDN_ORIGIN: ${CDN_ORIGIN:-https://cdn.html-js.cn}
-      API_DOMAIN: ${API_DOMAIN:-https://api.html-js.cn}
+      CDN_ORIGIN: ${CDN_ORIGIN:-https://cdn.doracms.net}
+      API_DOMAIN: ${API_DOMAIN:-https://api.doracms.net}
       ADMIN_BASE_PATH: ${ADMIN_BASE_PATH:-/admin}
     volumes:
       - app-logs:/app/server/logs
@@ -174,8 +174,8 @@ services:
       STATIC_PATH: ${STATIC_PATH:-}
 
       # 外部服务配置
-      CDN_ORIGIN: ${CDN_ORIGIN:-https://cdn.html-js.cn}
-      API_DOMAIN: ${API_DOMAIN:-https://api.html-js.cn}
+      CDN_ORIGIN: ${CDN_ORIGIN:-https://cdn.doracms.net}
+      API_DOMAIN: ${API_DOMAIN:-https://api.doracms.net}
       ADMIN_BASE_PATH: ${ADMIN_BASE_PATH:-/admin}
     volumes:
       - app-logs:/app/server/logs

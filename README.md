@@ -18,27 +18,27 @@
 
 ### 管理后台
 
-![管理后台](https://cdn.html-js.cn/cms/uploadfiles/images/admin-center.png)
+![管理后台](https://cdn.doracms.net/cms/uploadfiles/images/admin-center.png)
 
 ### 用户中心
 
-![用户中心](https://cdn.html-js.cn/cms/uploadfiles/images/user-center.png)
+![用户中心](https://cdn.doracms.net/cms/uploadfiles/images/user-center.png)
 
 ### 内容管理
 
-![内容管理](https://cdn.html-js.cn/cms/uploadfiles/images/content-manage.png)
+![内容管理](https://cdn.doracms.net/cms/uploadfiles/images/content-manage.png)
 
 ### AI 内容发布
 
-![AI 内容发布](https://cdn.html-js.cn/cms/uploadfiles/images/ai-content.png)
+![AI 内容发布](https://cdn.doracms.net/cms/uploadfiles/images/ai-content.png)
 
 ### 模型管理
 
-![模型管理](https://cdn.html-js.cn/cms/uploadfiles/images/model-manage.png)
+![模型管理](https://cdn.doracms.net/cms/uploadfiles/images/model-manage.png)
 
 ### 首页
 
-![首页](https://cdn.html-js.cn/cms/uploadfiles/images/home-page.png)
+![首页](https://cdn.doracms.net/cms/uploadfiles/images/home-page.png)
 
 ## 🏗️ 项目架构
 
@@ -302,7 +302,7 @@ openssl rand -hex 32
 
 欢迎加入我们的技术交流群，与其他开发者一起讨论和学习：
 
-<img width="450" src="http://cdn.html-js.cn/contactbywechatqq1.jpg" alt="技术交流群">
+<img width="450" src="https://cdn.doracms.net/contactbywechatqq1.jpg" alt="技术交流群">
 
 ## �📄 许可证
 

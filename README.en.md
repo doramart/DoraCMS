@@ -18,27 +18,27 @@ A modern content management system based on EggJS 3.x + Vue 3 + TypeScript, mana
 
 ### Admin Center
 
-![Admin Center](https://cdn.html-js.cn/cms/uploadfiles/images/admin-center.png)
+![Admin Center](https://cdn.doracms.net/cms/uploadfiles/images/admin-center.png)
 
 ### User Center
 
-![User Center](https://cdn.html-js.cn/cms/uploadfiles/images/user-center.png)
+![User Center](https://cdn.doracms.net/cms/uploadfiles/images/user-center.png)
 
 ### Content Management
 
-![Content Management](https://cdn.html-js.cn/cms/uploadfiles/images/content-manage.png)
+![Content Management](https://cdn.doracms.net/cms/uploadfiles/images/content-manage.png)
 
 ### AI Content Publishing
 
-![AI Content Publishing](https://cdn.html-js.cn/cms/uploadfiles/images/ai-content.png)
+![AI Content Publishing](https://cdn.doracms.net/cms/uploadfiles/images/ai-content.png)
 
 ### Model Management
 
-![Model Management](https://cdn.html-js.cn/cms/uploadfiles/images/model-manage.png)
+![Model Management](https://cdn.doracms.net/cms/uploadfiles/images/model-manage.png)
 
 ### Home Page
 
-![Home Page](https://cdn.html-js.cn/cms/uploadfiles/images/home-page.png)
+![Home Page](https://cdn.doracms.net/cms/uploadfiles/images/home-page.png)
 
 ## 🏗️ Project Architecture
 
@@ -295,7 +295,7 @@ Pull Requests and Issues are welcome!
 
 Join our community to discuss and learn with other developers:
 
-<img width="450" src="http://cdn.html-js.cn/contactbywechatqq1.jpg" alt="Community Group">
+<img width="450" src="https://cdn.doracms.net/contactbywechatqq1.jpg" alt="Community Group">
 
 ## 📄 License
 

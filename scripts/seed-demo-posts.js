@@ -31,7 +31,7 @@ const dbConfig = {
   password: process.env.MARIADB_PASSWORD,
 };
 
-const sImg = 'https://cdn.html-js.cn/cms/upload/ai-generated/doubao_1768997538735_4g7tg5.jpg';
+const sImg = 'https://cdn.doracms.net/cms/upload/ai-generated/doubao_1768997538735_4g7tg5.jpg';
 const sImgType = '2';
 const contentType = '1';
 

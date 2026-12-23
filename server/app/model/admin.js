@@ -18,7 +18,7 @@ module.exports = app => {
     logo: {
       type: String,
       required: true,
-      default: 'https://cdn.html-js.cn/cms/upload/images/20250601/1748746558512977961.png',
+      default: 'https://cdn.doracms.net/cms/upload/images/20250601/1748746558512977961.png',
     },
     userGender: { type: String, required: true, enum: ['1', '2'] }, // 1: male, 2: female
     nickName: { type: String, required: true },

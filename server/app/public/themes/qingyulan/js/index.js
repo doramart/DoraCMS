@@ -1086,7 +1086,7 @@ MessageBoardManager.prototype.createCommentHtml = function(comment) {
   
   var commentHtml = 
     '<div class="comment-item flex" data-comment-id="' + comment._id + '">' +
-      '<img src="' + (author.logo || 'https://cdn.html-js.cn/cms/upload/images/20250601/1748746558512977961.png') + '" alt="评论用户头像" class="w-10 h-10 rounded-full object-cover object-top mr-3" />' +
+      '<img src="' + (author.logo || 'https://cdn.doracms.net/cms/upload/images/20250601/1748746558512977961.png') + '" alt="评论用户头像" class="w-10 h-10 rounded-full object-cover object-top mr-3" />' +
       '<div class="flex-1">' +
         '<div class="flex items-center mb-1">' +
           '<h4 class="comment-user-name text-sm font-medium mr-2" data-user-id="' + (author._id || '') + '">' + (author.userName || '匿名用户') + '</h4>' +

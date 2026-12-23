@@ -225,8 +225,8 @@ module.exports = {
 
   // 第三方服务配置
   EXTERNAL: {
-    CDN_ORIGIN: getEnv('CDN_ORIGIN', 'https://cdn.html-js.cn'),
-    API_DOMAIN: getEnv('API_DOMAIN', 'https://api.html-js.cn'),
+    CDN_ORIGIN: getEnv('CDN_ORIGIN', 'https://cdn.doracms.net'),
+    API_DOMAIN: getEnv('API_DOMAIN', 'https://api.doracms.net'),
   },
 
   // CORS 和安全配置

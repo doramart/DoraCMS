@@ -448,7 +448,7 @@ onMounted(() => {
               <ElButton
                 link
                 type="primary"
-                href="http://cdn.html-js.cn/cms/sql-templates/2.1.7/tempdemo.zip"
+                href="https://cdn.doracms.net/cms/sql-templates/2.1.7/tempdemo.zip"
                 rel="noopener noreferrer"
                 target="_blank"
               >

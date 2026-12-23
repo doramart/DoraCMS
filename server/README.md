@@ -21,10 +21,10 @@
 ```
 
 文档： [DoraCMS 开发文档](https://www.doracms.com)  
-API： [DoraCMS API文档](https://www.html-js.cn/static/apidoc/index.html)  
-演示地址： [前端开发俱乐部](https://www.html-js.cn)
+API： [DoraCMS API文档](https://demo.doracms.net/static/apidoc/index.html)
+演示地址： [前端开发俱乐部](https://demo.doracms.net)
 
-后台登录： https://www.html-js.cn/dr-admin  
+后台登录： https://demo.doracms.net/dr-admin
 测试账号：doracms/123456
 
 ## docker快速体验 `DoraCMS`（本地环境）
@@ -69,7 +69,7 @@ dora create mycms  // 本地/服务器环境任意目录执行
 
 ```
 ?Project name: [必填]项目名称，英文不含空格
-?Website(ip or domain): [[非必填，默认 http://127.0.0.1:8080 ]网站访问域名或IP+端口号，需要带http/https,如 https://www.html-js.cn, http://120.25.150.169:8080
+?Website(ip or domain): [[非必填，默认 http://127.0.0.1:8080 ]网站访问域名或IP+端口号，需要带http/https,如 https://demo.doracms.net, http://120.25.150.169:8080
 ?env: [非必填，默认 development ]服务器运行环境
 ?Server port: [非必填，默认 8080 ]DoraCMS 启动默认端口号，website 中如果也有端口号，那么理论上这两个端口号是相同的
 ?Mongodb url: [非必填，默认 mongodb://127.0.0.1:27017/doracms3 ] mongodb 连接字符串，如果带密码，eg. mongodb://username:password@127.0.0.1:27017/doracms3
@@ -87,7 +87,7 @@ dora create mycms  // 本地/服务器环境任意目录执行
 ```
 http://127.0.0.1:8080  // 开发环境
 http://120.25.150.169:8080  // 生产环境只配了IP，端口号已加入安全组
-https://www.html-js.cn // 生产环境配置了域名并做好了域名解析
+https://demo.doracms.net // 生产环境配置了域名并做好了域名解析
 
 ```
 
@@ -138,12 +138,12 @@ http://127.0.0.1:8080/dr-admin
 
 ## 技术交流群
 
-<img width="650" src="http://cdn.html-js.cn/contactbywechatqq1.jpg" alt="">
+<img width="650" src="https://cdn.doracms.net/contactbywechatqq1.jpg" alt="">
 
 ### 捐赠
 
 如果你发现DoraCMS很有用，可以请生哥喝杯咖啡(⊙o⊙)哦
-<img width="650" src="http://cdn.html-js.cn/payme.jpg" alt="">
+<img width="650" src="https://cdn.doracms.net/payme.jpg" alt="">
 
 # LICENSE
 

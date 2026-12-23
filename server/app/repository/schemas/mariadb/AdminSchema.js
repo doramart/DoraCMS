@@ -59,7 +59,7 @@ const AdminSchema = (sequelize, app) => {
       logo: {
         type: DataTypes.TEXT,
         allowNull: false,
-        defaultValue: 'https://cdn.html-js.cn/cms/upload/images/20250601/1748746558512977961.png',
+        defaultValue: 'https://cdn.doracms.net/cms/upload/images/20250601/1748746558512977961.png',
         comment: '头像',
       },
 
